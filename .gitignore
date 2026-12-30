@@ -1,0 +1,31 @@
+# API keys and secrets
+.env
+.env.*
+!.env.example
+
+# Private database
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Logs
+logs/
+*.log
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# IDE settings
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
