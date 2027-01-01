@@ -3,6 +3,7 @@ import time
 import sqlite3
 from pathlib import Path
 from uuid import uuid4
+from urllib.parse import urlsplit
 from threading import RLock, Lock
 from copy import deepcopy
 from typing import Literal
@@ -204,14 +205,21 @@ async def validation_error(request, exc):
 
 # 7. CORS configuration
 
+# Use the exact public dashboard origin, without a path, on a hosted backend.
+frontend_origin = os.getenv("FRONTEND_ORIGIN", "").strip().rstrip("/")
+if frontend_origin:
+    origin = urlsplit(frontend_origin)
+    if (origin.scheme != "https" or not origin.hostname or origin.path
+            or origin.query or origin.fragment or "@" in origin.netloc
+            or "*" in frontend_origin or any(c.isspace() for c in frontend_origin)):
+        raise ValueError("FRONTEND_ORIGIN must be one exact HTTPS origin without a path")
+    origins = [frontend_origin]
+else:
+    origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
 app.add_middleware(
     CORSMiddleware,
-
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
-
+    allow_origins=origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],

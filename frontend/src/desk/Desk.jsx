@@ -8,16 +8,33 @@ import './profile.css'
 
 const pages=['Overview','AI assistant','Approvals','Activity','Account','Subscription']
 const icons=[LayoutDashboard,MessagesSquare,ShieldCheck,Activity,UserRound,CreditCard]
+// Local development keeps its existing URL. A hosted build needs an explicit API.
+const localPage = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+const apiBase = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '') ||
+  (localPage ? 'http://127.0.0.1:8000' : '')
+
+function endpoint(path) {
+  if (!apiBase) throw Error('Set VITE_API_URL and rebuild the dashboard.')
+  const url = new URL(apiBase)
+  const localApi = ['localhost', '127.0.0.1'].includes(url.hostname)
+  if (url.username || url.password || url.search || url.hash ||
+      (localApi && !localPage) ||
+      (url.protocol !== 'https:' && !(localPage && localApi && url.protocol === 'http:'))) {
+    throw Error('Check VITE_API_URL. Hosted dashboards require a public HTTPS API.')
+  }
+  return apiBase + path
+}
+
 let sessionToken=""
 const api=async(path,data)=>{
  const token=sessionToken
- const res=await fetch('http://127.0.0.1:8000'+path,{headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},signal:AbortSignal.timeout(data?65000:6000),...(data?{method:'POST',body:JSON.stringify(data)}:{})})
+ const res=await fetch(endpoint(path),{headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},signal:AbortSignal.timeout(data?65000:6000),...(data?{method:'POST',body:JSON.stringify(data)}:{})})
  if(res.status===401&&token&&token===sessionToken)window.dispatchEvent(new Event('session-ended'))
  const body=await res.json()
  if(!res.ok) throw Error(typeof body.detail==='string'?body.detail:'Request failed ('+res.status+')')
  return body
 }
-const err=e=>e.name==='TimeoutError'?'Request timed out. Check approvals before retrying.':e instanceof TypeError?'Cannot reach FastAPI on port 8000.':e.message
+const err=e=>e.name==='TimeoutError'?'Request timed out. Check approvals before retrying.':e instanceof TypeError?'Cannot reach FastAPI. Check the API URL and allowed frontend origin.':e.message
 const prompts=['Track order ORD101','Calculate 245 × 18','Request a refund for ORD102 because it arrived damaged']
 const pretty=s=>s.replaceAll('_',' ')
 function Gate(){
