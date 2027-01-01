@@ -8,7 +8,10 @@ from copy import deepcopy
 from typing import Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from backend.auth import router, admin, current_user
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -190,6 +193,15 @@ app = FastAPI(
 )
 
 
+app.include_router(router)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, exc):
+    # Avoid echoing invalid credentials in a response.
+    return JSONResponse(status_code=422, content={"detail": "Check your email and password length (12-128 characters)." if request.url.path.startswith("/auth/") else "Check the request fields."})
+
+
 # 7. CORS configuration
 
 app.add_middleware(
@@ -347,7 +359,7 @@ def health():
 # 13. Chat endpoint
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest):
+def chat(request: ChatRequest, user=Depends(current_user)):
 
     question = request.message.strip()
 
@@ -360,7 +372,12 @@ def chat(request: ChatRequest):
 
     request_id = str(uuid4())
 
-    thread_id = request.thread_id or str(uuid4())
+    from uuid import UUID
+    try:
+        suffix = str(UUID(request.thread_id.removeprefix(user["id"] + ":"))) if request.thread_id else str(uuid4())
+    except ValueError:
+        raise HTTPException(400, "Invalid conversation ID.") from None
+    thread_id = user["id"] + ":" + suffix
 
     start = time.perf_counter()
 
@@ -440,12 +457,12 @@ def chat(request: ChatRequest):
 # 14. Get all approvals
 
 @app.get("/approvals")
-def get_approvals():
+def get_approvals(user=Depends(current_user)):
 
     with lock:
 
         return deepcopy(
-            list(approvals.values())
+            [a for a in approvals.values() if user["role"] == "admin" or a["thread_id"].startswith(user["id"] + ":")]
         )
 
 
@@ -455,6 +472,7 @@ def get_approvals():
 def resolve_approval(
     approval_id: str,
     request: ApprovalRequest,
+    reviewer=Depends(admin),
 ):
 
     with lock:

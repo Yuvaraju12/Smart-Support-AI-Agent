@@ -1,0 +1,10 @@
+.desk.gate{display:grid;grid-template-columns:minmax(0,390px);place-content:center;padding:20px;background:#eff5f3}
+.gate section{padding:32px}
+.gate i{width:44px;height:44px;margin-bottom:14px}
+.gate form,.gate label{display:grid;gap:8px}
+.gate form{border:none;padding:24px 0 16px}
+.gate input{width:100%;border:1px solid #cbd6d3;border-radius:8px;padding:12px;margin-bottom:6px}
+.gate button{justify-content:center;width:100%}
+.gate .primary{margin-top:12px;padding:12px}
+.gate [role=alert]{color:#a12839}
+@media(max-width:760px){.desk:not(.gate) .brand{font-size:0;gap:0}header button{font-size:12px}header div{gap:2px}}
