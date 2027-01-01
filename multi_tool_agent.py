@@ -102,6 +102,7 @@ def get_order_status(order_id: str) -> str:
         "ORD101": "Shipped",
         "ORD102": "Delivered",
         "ORD103": "Processing",
+        "ORD104": "Delivered",
     }
 
     return sample_orders.get(

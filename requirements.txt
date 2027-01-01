@@ -5,3 +5,5 @@ langgraph-checkpoint-sqlite
 python-dotenv
 pydantic
 httpx
+fastapi
+uvicorn[standard]
